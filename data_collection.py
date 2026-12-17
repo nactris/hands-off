@@ -14,7 +14,6 @@ from common import *
 
 TRAINING_FILE_PATH = "gestureRecognition/gestures_dataset_"
 IMAGES_TO_SAVE = 150
-GESTURES = ["closed", "open", "middle_finger","point","point_pulled","pinch","scale"]
 
 LANDMARKER_PATH = "models/hand_landmarker.task" 
 INSTRUCTIONS = ["Please press [Enter] to begin.", "Please move your hand around, while keeping gesture. Make sure hand is visible.","Please press [Enter] to end."]
@@ -121,7 +120,7 @@ for gesture_label in GESTURES:
     for row in saveable_data:
       writer = csv.writer(train_file)
       writer.writerow(row)
-      print(f"saved {gesture_label} data")
+    print(f"saved {gesture_label} data")
       
 
 

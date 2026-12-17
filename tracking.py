@@ -1,4 +1,7 @@
 from common import *
+from control import GestureController
+import overlay
+import pandas as pd
 import os
 import time
 import urllib.request
@@ -10,14 +13,16 @@ from mediapipe.tasks.python.vision import (
   HandLandmarkerOptions,
   RunningMode,
 )
-import overlay
-import pandas as pd
+
 
 
 recognitionModel = joblib.load("models/gesture_model.pkl")
 print("loaded model!")
 
 LANDMARKER_PATH = "models/hand_landmarker.task"
+ 
+
+
 
 def main():
   download_model(LANDMARKER_PATH)
@@ -38,6 +43,9 @@ def main():
   #header.append("label") dumbass mistake lol
 
   overlay.init()
+  controller = GestureController(
+    GESTURES, ACTION_CHARGEUPS, ACTION_COOLDOWNS, ACTION_SHOULD_LOCK
+)
 
   options = HandLandmarkerOptions(
     base_options=BaseOptions(model_asset_path=LANDMARKER_PATH),
@@ -62,19 +70,25 @@ def main():
       timestamp_ms = int((time.time() - start_time) * 1000)
       mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
       results = detector.detect_for_video(mp_image, timestamp_ms)
-      prediction = "none"
+      handedness = results.handedness
+      prediction = ["none"]
+      stats = None
 
       if results.hand_landmarks:
         for hand_landmarks in results.hand_landmarks:
           draw_hand(frame, hand_landmarks)
+
         
           row = []
           for landmark in hand_landmarks:
             row = normalize_static(hand_landmarks) # NORMALISATION !!!!
 
-          #dataframe = pd.DataFrame(row, columns=header) # technically not needed, if i remove it will spam
-          prediction = recognitionModel.predict([row]) # HERE BE DRAGONS - the magic happens here
+          dataframe = pd.DataFrame([row], columns=header) # technically not needed, if i remove it will spam
+          prediction = recognitionModel.predict(dataframe) # HERE BE DRAGONS - the magic happens here
+          prediction_proba = recognitionModel.predict_proba(dataframe) # HERE BE DRAGONS - the magic happens here
 
+          stats = controller.update(hand_landmarks[WRIST])
+          controller.handle_gestures(prediction[0])
 
           w,h = overlay.get_screen_size()
           wx = int((w-5)*hand_landmarks[INDEX_TIP].x+2)
@@ -83,6 +97,17 @@ def main():
           overlay.tick()
 
       cv2.putText(frame, f"GESTURES: {prediction}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 255, 0), 2, cv2.LINE_AA)
+
+      if stats == None:
+        stats = {
+            "position": "nil",
+            "delta": "nil",
+            "speed": "nil",
+        }
+      cv2.putText(frame, f"STATS Pos: {stats["position"]}", (10, 50), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 255, 0), 2, cv2.LINE_AA)
+      cv2.putText(frame, f"STATS Delta: {stats["delta"]}", (10, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 255, 0), 2, cv2.LINE_AA)
+      cv2.putText(frame, f"STATS Speed: {stats["speed"]}", (10, 70), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 255, 0), 2, cv2.LINE_AA)
+      cv2.putText(frame, f"GESTURES: {handedness}", (10, 90), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 255, 0), 2, cv2.LINE_AA)
 
 
       cv2.imshow("Hands Off preview", frame)
@@ -96,6 +121,14 @@ def main():
 
   cap.release()
   cv2.destroyAllWindows()
+
+
+
+
+
+
+
+
 
 
 if __name__ == "__main__":

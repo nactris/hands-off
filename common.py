@@ -42,6 +42,17 @@ MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/han
 # look here https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker#models
 
 
+GESTURES = ["closed", "open", "middle_finger","point","point_pulled","pinch","thumbs_up","idle"]
+
+ACTION = dict(zip(GESTURES, range(0,len(GESTURES)) ))
+ACTION_COOLDOWNS = [.3, .3, 0, .3, 0, 0, 0,0]
+ACTION_CHARGEUPS = [.3, .1, .3, .3, .5, .5, .5,0]
+ACTION_SHOULD_LOCK = [False,False,True,False,True,True,True,False]
+
+
+
+
+
 #///////////////////////////////////////////////////////// FUNCS //////////////////////////////////////////////////////////////////
 
 
